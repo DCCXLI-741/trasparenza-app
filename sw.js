@@ -1,6 +1,6 @@
 /* TRASPARENZA - service worker: funziona senza connessione.
    Usa solo cache con nome che inizia per "trasparenza-": non tocca quelle delle altre app. */
-const VERSIONE = '1.0.0';
+const VERSIONE = '1.0.1';
 const CACHE = 'trasparenza-v' + VERSIONE;
 const FILE = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'icona-180.png', 'icona-192.png', 'icona-512.png'];
 

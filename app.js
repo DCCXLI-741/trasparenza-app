@@ -1400,6 +1400,10 @@
         C.STORES.forEach((s) => Object.values(base[s]).forEach((r) => { if (!S[s][r.id]) { S[s][r.id] = r; agg.push([s, r]); } }));
         if (agg.length) await scriviRec(agg);
       }
+      // aggiornamenti dei dati portati dalle nuove versioni (una volta sola per dispositivo)
+      const ag = C.aggiornamenti(S, META.aggiornamenti || []);
+      if (ag.cambi.length) await salvaMolti(ag.cambi);
+      if (ag.nuovi.length) await setMeta('aggiornamenti', (META.aggiornamenti || []).concat(ag.nuovi));
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     } catch (e) {
       document.body.innerHTML = '<div style="padding:30px;font-family:-apple-system,sans-serif"><h2>Impossibile aprire i dati</h2><p>' + esc(e.message || e) + '</p><p>Su iPhone, l\'app non funziona in Navigazione privata.</p></div>';

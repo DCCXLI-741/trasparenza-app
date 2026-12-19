@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
 
-  const VERSIONE = '1.0.0';
+  const VERSIONE = '1.0.1';
   const FORMATO_ARCHIVIO = 1;
   const STORES = ['impostazioni', 'gradi', 'abilitazioni', 'settori', 'tipiAssenza', 'festivita',
     'tipiServizio', 'persone', 'assenze', 'servizi', 'note'];
@@ -131,13 +131,12 @@
 
     const orTurno = { 0: ['08:00', '08:00'], 1: ['15:00', '08:00'], 2: ['15:00', '08:00'], 3: ['15:00', '08:00'], 4: ['15:00', '08:00'], 5: ['12:00', '08:00'], 6: ['08:00', '08:00'] };
     const orSic = { 1: ['07:00', '17:00'], 2: ['07:00', '17:00'], 3: ['07:00', '17:00'], 4: ['07:00', '17:00'], 5: ['07:00', '13:00'] };
-    const sottoGA = { gradoMin: '', gradoMax: 'g-graduato-capo' };
     const finoGA = { gradoMin: '', gradoMax: 'g-graduato-aiutante' };
     const tipi = [
       { id: 'ts-guardia-lunga', nome: 'Guardia lunga', formato: 'turni', contaPunti: true, separata: false, blocca: true,
-        p: { puntiTurno: 4, numTurni: 4, passo: 2, giorniImpegno: 7, orari: orTurno }, req: Object.assign({ abilitazioni: ['ab-guardia'] }, sottoGA), giornoTipico: 4 },
+        p: { puntiTurno: 4, numTurni: 4, passo: 2, giorniImpegno: 7, orari: orTurno }, req: Object.assign({ abilitazioni: ['ab-guardia'] }, finoGA), giornoTipico: 4 },
       { id: 'ts-guardia-corta', nome: 'Guardia corta', formato: 'turni', contaPunti: true, separata: false, blocca: true,
-        p: { puntiTurno: 4, numTurni: 3, passo: 2, giorniImpegno: 7, orari: orTurno }, req: Object.assign({ abilitazioni: ['ab-guardia'] }, sottoGA), giornoTipico: 5 },
+        p: { puntiTurno: 4, numTurni: 3, passo: 2, giorniImpegno: 7, orari: orTurno }, req: Object.assign({ abilitazioni: ['ab-guardia'] }, finoGA), giornoTipico: 5 },
       { id: 'ts-sic', nome: 'S.I.C.', formato: 'giornaliero', contaPunti: true, separata: false, blocca: true,
         p: { puntiGiorno: 2, orari: orSic, soloFeriali: true, moltExtra: 1.5, fineSettimana: false }, req: Object.assign({ abilitazioni: [] }, finoGA) },
       { id: 'ts-comandata', nome: 'Comandata', formato: 'comandata', contaPunti: true, separata: false, blocca: true,
@@ -726,12 +725,31 @@
     return obj;
   }
 
+  /* ---------------- aggiornamenti dei dati tra versioni ----------------
+     Ogni aggiornamento si applica una sola volta per dispositivo (l'app ricorda quali ha già fatto)
+     e cambia solo i valori rimasti come quelli predefiniti. Restituisce [[store, record], ...]. */
+  const AGGIORNAMENTI = [
+    { id: '1.0.1-guardia-graduato-aiutante', fai(S) { // anche i graduati aiutanti fanno la guardia
+      const out = [];
+      ['ts-guardia-lunga', 'ts-guardia-corta'].forEach((id) => {
+        const t = get(S, 'tipiServizio', id);
+        if (t && t.req && t.req.gradoMax === 'g-graduato-capo') out.push(['tipiServizio', Object.assign({}, t, { req: Object.assign({}, t.req, { gradoMax: 'g-graduato-aiutante' }) })]);
+      });
+      return out;
+    } },
+  ];
+  function aggiornamenti(S, fatti) {
+    const nuovi = [], cambi = [];
+    AGGIORNAMENTI.forEach((a) => { if ((fatti || []).includes(a.id)) return; nuovi.push(a.id); a.fai(S).forEach((c) => cambi.push(c)); });
+    return { nuovi, cambi };
+  }
+
   const api = {
     VERSIONE, FORMATO_ARCHIVIO, STORES, FORMATI, GIORNI, GIORNI_LUNGHI, MESI,
     parseDT, isoDate, isoDT, addDays, fmtData, fmtGiorno, fmtOra, fmtNum, fmtNumSmart, fmtDelta, oggiISO, giorniTra, pasqua, uid,
     seed, list, get, imp, gradiOrdinati, grado, nomePersona, mappaFestivi, Calendario,
     calcola, ricalcola, periodo, contabilita, puntiServizioPersona, etichette, haRequisiti, disponibilita, suggerisci,
-    premi, ritardiDelMese, analizzaIncolla, pianoUnione, applicaUnione, migra, cifra, decifra, uguali,
+    premi, ritardiDelMese, analizzaIncolla, aggiornamenti, pianoUnione, applicaUnione, migra, cifra, decifra, uguali,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
